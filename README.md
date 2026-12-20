@@ -205,3 +205,17 @@ O que, apesar de não retornar nenhum resultado positivo, executou o password sp
 ![alt text](images/smb-spraying.png)
 
 Na máquina vulnerável, a maioria dos serviços com user `msfadmin` tem senha `msfadmin`, assim podemos acessar o SMB Client, sendo um ótimo exemplo de senha vulnerável.
+
+## 9. Mitigações
+
+### 9.1. FTP
+
+Para evitar esse tipo de exploração no FTP, o principal é não deixar o serviço aberto sem um controle rígido. Em ambiente real, o ideal é desativar o FTP comum, que manda credenciais em texto puro, e trocar por SFTP ou FTPS. Também é importante bloquear qualquer acesso anônimo e remover contas padrão ou desnecessárias, como `msfadmin` fora de laboratório. No quesito credenciais, nada de senha padrão ou variação óbvia como `Joao1991`, dando preferência ao uso de senhas longas e complexas geradas por um gerenciador de alta entropia. Além disso, aplicar *rate limit* ou ferramentas como *fail2ban* ajuda a barrar força bruta, enquanto um firewall ou rede interna garante que a porta 21 fique acessível apenas aos hosts que realmente precisam.
+
+### 9.2. Formulário Web (HTTP POST / DVWA)
+
+No caso de autenticação web, a mitigação passa tanto por defesa da aplicação quanto por controle de acesso. O uso de HTTPS obrigatório protege o envio de `username`, `password` e cookies de sessão contra interceptação. Para dificultar ataques automatizados, é essencial manter tokens anti-CSRF bem validados, usar CAPTCHA ou MFA onde fizer sentido e aplicar *rate limiting* com bloqueio temporário após falhas repetidas. Também é necessário tratar sessões e redirecionamentos com segurança, configurando cookies com `HttpOnly`, `Secure` e `SameSite` e validando bem os fluxos de login (como as respostas 302). Por fim, bloquear senhas comuns de wordlist e incentivar senhas longas com gerenciador reduz bastante o risco de invasão.
+
+### 9.3. SMB
+
+Como o SMB costuma expor bastante informação na enumeração e sofre com *password spraying*, o primeiro passo é restringir consultas anônimas ou excessivas, como as que o `enum4linux` aproveita, e revisar bem as permissões de compartilhamento. Para evitar *password spraying*, vale usar *account lockout* calibrado para não gerar indisponibilidade fácil, manter alertas para várias falhas em contas diferentes e aplicar políticas que impeçam senhas fracas como `123456` ou `password`. No nível de rede, não se deve expor as portas `139` e `445` fora de uma rede confiável, segmentando bem o acesso ao servidor de arquivos, além de manter o serviço atualizado e desativar versões legadas ou inseguras do protocolo.
